@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Rodaje · km de la moto</title>
+<meta name="theme-color" content="#0E0F12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rodaje">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0E0F12; --panel:#16181D; --panel-2:#1B1E24; --line:#272B34;
+    --ink:#EAF2FF; --muted:#8A93A2; --mono:#6C7482;
+    --amber:#FFB020; --amber-dim:#3a2c10;
+    --cyan:#37D3C0; --cyan-dim:#123531;
+    --red:#FF5A47; --red-dim:#3a1512;
+    --shadow:0 12px 40px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:"Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{max-width:480px;margin:0 auto;min-height:100vh;
+    padding:0 0 calc(84px + env(safe-area-inset-bottom));position:relative;overflow-x:hidden}
+  .lbl{font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--mono)}
+  .num{font-family:"Oxanium",sans-serif;font-variant-numeric:tabular-nums}
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:calc(14px + env(safe-area-inset-top)) 20px 10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .mk{width:26px;height:26px;border-radius:7px;background:
+    conic-gradient(from 200deg,var(--cyan),var(--amber) 70%,transparent 71%);
+    box-shadow:inset 0 0 0 3px var(--panel)}
+  .brand b{font-family:"Oxanium";font-weight:800;letter-spacing:.02em;font-size:15px}
+  .brand b span{color:var(--amber)}
+  .gear{background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    width:38px;height:38px;border-radius:11px;font-size:17px;display:grid;place-items:center;cursor:pointer}
+  main{padding:6px 16px 0}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+  /* ODOMETER HERO */
+  .hero{background:linear-gradient(180deg,#191C22,#131519);text-align:center;padding-top:20px}
+  .odo{display:inline-flex;gap:5px;padding:12px 14px;border-radius:14px;
+    background:#0B0C0F;border:1px solid #23262E;box-shadow:inset 0 2px 10px rgba(0,0,0,.6);margin:4px 0 2px}
+  .odo .d{font-family:"Oxanium";font-weight:800;font-size:46px;line-height:1;width:34px;
+    text-align:center;color:var(--ink);text-shadow:0 0 18px rgba(234,242,255,.18)}
+  .odo .d.hot{color:var(--amber);text-shadow:0 0 20px rgba(255,176,32,.45)}
+  .odo .u{align-self:flex-end;font-family:"Space Mono";font-size:13px;color:var(--mono);padding-bottom:6px}
+  .gauge{width:100%;margin-top:2px}
+  .gauge text{font-family:"Space Mono";fill:var(--mono);font-size:12px}
+  .herometa{display:flex;justify-content:center;gap:26px;margin-top:2px}
+  .herometa .v{font-family:"Oxanium";font-weight:700;font-size:19px}
+  .herometa .v small{font-size:12px;color:var(--muted);font-weight:500}
+  .herometa .c{text-align:center}
+  /* ADD TODAY */
+  .addrow{display:flex;gap:10px;align-items:stretch;margin-top:12px}
+  .addrow input{flex:1;background:#0B0C0F;border:1px solid var(--line);border-radius:14px;
+    color:var(--ink);font-family:"Oxanium";font-weight:700;font-size:26px;padding:0 16px;min-width:0;outline:none}
+  .addrow input::placeholder{color:#3d434d}
+  .addrow input:focus{border-color:var(--cyan)}
+  .btn{border:none;border-radius:14px;font-family:"Instrument Sans";font-weight:600;
+    font-size:15px;cursor:pointer;padding:0 20px;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+  .btn.go{background:var(--cyan);color:#04211d;box-shadow:0 6px 18px rgba(55,211,192,.25)}
+  .btn.go:active{transform:translateY(1px)}
+  .todaytag{margin-top:10px;font-size:13px;color:var(--muted)}
+  .todaytag b{color:var(--cyan);font-family:"Oxanium"}
+  .miss{margin-top:10px;background:var(--amber-dim);border:1px solid #4a3a15;color:var(--amber);
+    border-radius:12px;padding:8px 12px;font-size:13px;display:flex;align-items:center;gap:8px}
+  /* CALL CARD */
+  .call{position:relative;overflow:hidden}
+  .call .eyebrow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .call .big{font-family:"Oxanium";font-weight:800;font-size:26px;line-height:1.1;margin:2px 0}
+  .call .sub{font-size:13.5px;color:var(--muted);line-height:1.4}
+  .call.ok{border-color:#2a3f3b}
+  .call.ok .eyebrow .lbl{color:var(--cyan)}
+  .call.warn{border-color:#4a3a15;background:linear-gradient(180deg,#1d1a12,var(--panel))}
+  .call.warn .eyebrow .lbl,.call.warn .big{color:var(--amber)}
+  .call.now{border-color:#5a221c;background:linear-gradient(180deg,#231311,var(--panel))}
+  .call.now .eyebrow .lbl,.call.now .big{color:var(--red)}
+  .pill{font-family:"Space Mono";font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .provisional{display:inline-block;margin-top:8px;font-family:"Space Mono";font-size:11px;
+    color:var(--amber);opacity:.85}
+  /* WEEK */
+  .wk-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+  .wk-top .v{font-family:"Oxanium";font-weight:800;font-size:30px}
+  .wk-top .r{text-align:right}
+  .wk-top .r .v{font-size:20px;color:var(--cyan)}
+  .week{display:flex;justify-content:space-between;gap:6px}
+  .day{flex:1;text-align:center}
+  .day .dot{height:34px;border-radius:8px;background:#0B0C0F;border:1px solid var(--line);
+    display:flex;align-items:flex-end;justify-content:center;overflow:hidden;position:relative}
+  .day .dot i{display:block;width:100%;background:var(--cyan);border-radius:0 0 7px 7px;transition:height .4s}
+  .day.today .dot{border-color:var(--cyan)}
+  .day .n{font-family:"Space Mono";font-size:10px;color:var(--mono);margin-top:5px}
+  .day .k{font-family:"Space Mono";font-size:9px;color:var(--muted);height:11px}
+  /* HISTORY */
+  .sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sumcell{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .sumcell .v{font-family:"Oxanium";font-weight:700;font-size:20px;margin-top:3px}
+  .sumcell.amb .v{color:var(--amber)} .sumcell.cy .v{color:var(--cyan)}
+  .chartwrap{padding:6px 2px 0}
+  .chart text{font-family:"Space Mono";fill:var(--mono);font-size:10px}
+  .entry{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+  .entry:last-child{border-bottom:none}
+  .entry .date{flex:1}
+  .entry .date b{font-weight:600;font-size:14.5px;text-transform:capitalize}
+  .entry .date .o{font-family:"Space Mono";font-size:11px;color:var(--mono)}
+  .entry .km{font-family:"Oxanium";font-weight:700;font-size:18px;color:var(--cyan)}
+  .entry .edit{color:var(--mono);font-size:16px;padding:6px}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:14px;line-height:1.6}
+  .addpast{display:flex;gap:8px;margin-top:14px}
+  .addpast input[type=date]{flex:1;background:#0B0C0F;border:1px solid var(--line);border-radius:12px;
+    color:var(--ink);font-family:"Space Mono";font-size:13px;padding:10px 12px;outline:none}
+  .addpast input[type=number]{width:96px;background:#0B0C0F;border:1px solid var(--line);border-radius:12px;
+    color:var(--ink);font-family:"Oxanium";font-weight:700;font-size:16px;padding:10px 12px;outline:none;text-align:center}
+  .rem-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .btn.ghost{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);padding:11px 16px}
+  .btn.amber{background:var(--amber);color:#241a04;padding:11px 16px}
+  .rem-time{display:flex;align-items:center;gap:10px;margin-top:4px}
+  .rem-time input{background:#0B0C0F;border:1px solid var(--line);border-radius:12px;color:var(--ink);
+    font-family:"Oxanium";font-weight:700;font-size:18px;padding:8px 12px;outline:none}
+  /* TABBAR */
+  nav{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;z-index:20;
+    background:rgba(14,15,18,.86);backdrop-filter:blur(14px);border-top:1px solid var(--line);
+    display:flex;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+  nav button{flex:1;background:none;border:none;color:var(--mono);padding:8px;border-radius:12px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font-family:"Space Mono";font-size:10px;letter-spacing:.08em}
+  nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+  nav button.on{color:var(--cyan)}
+  /* SHEET */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;opacity:0;pointer-events:none;transition:.2s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;z-index:41;
+    background:var(--panel);border-radius:24px 24px 0 0;border:1px solid var(--line);border-bottom:none;
+    padding:8px 20px calc(26px + env(safe-area-inset-bottom));transform:translateY(101%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-height:90vh;overflow-y:auto}
+  .sheet.open{transform:translateY(0)}
+  .grab{width:40px;height:4px;background:var(--line);border-radius:2px;margin:8px auto 14px}
+  .sheet h3{font-family:"Oxanium";font-weight:700;font-size:19px;margin:0 0 4px}
+  .sheet p.hint{color:var(--muted);font-size:13.5px;line-height:1.5;margin:0 0 16px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .field input{width:100%;background:#0B0C0F;border:1px solid var(--line);border-radius:12px;color:var(--ink);
+    font-family:"Oxanium";font-weight:600;font-size:17px;padding:12px 14px;outline:none}
+  .field.two{display:flex;gap:12px}.field.two>div{flex:1}
+  .sheet .btn.go{width:100%;padding:14px;margin-top:6px}
+  .sheet .btn.del{width:100%;padding:13px;margin-top:10px;background:var(--red-dim);color:var(--red);border:1px solid #5a221c}
+  .help li{margin-bottom:10px;font-size:14px;color:var(--ink);line-height:1.5}
+  .help b{color:var(--amber)}
+  .toast{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--cyan);color:#04211d;font-weight:600;font-size:14px;padding:11px 20px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mk"></span><b>RO<span>DAJE</span></b></div>
+  <button class="gear" id="gear" aria-label="Ajustes">⚙</button>
+</header>
+<main id="app"></main>
+
+<nav>
+  <button id="tab-home" class="on" data-scr="home">
+    <svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>INICIO</button>
+  <button id="tab-hist" data-scr="hist">
+    <svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16l4-6 3 3 4-7"/></svg>HISTÓRICO</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetbody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- storage (localStorage con fallback en memoria) ---------- */
+const store = (()=>{ let mem={}, ok=false;
+  try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); ok=true; }catch(e){}
+  return { get:k=>{try{return ok?localStorage.getItem(k):(k in mem?mem[k]:null)}catch(e){return k in mem?mem[k]:null}},
+           set:(k,v)=>{try{ok?localStorage.setItem(k,v):(mem[k]=v)}catch(e){mem[k]=v}} };
+})();
+const KEY='rodaje.v1';
+const DEF={ initialKm:0, startDate:todayISO(), windowMin:900, windowMax:1000, leadDays:30, remTime:'21:00' };
+let state = load();
+function load(){ try{ const r=JSON.parse(store.get(KEY)); if(r&&r.settings){ r.settings={...DEF,...r.settings}; r.entries=r.entries||{}; return r; } }catch(e){}
+  return { settings:{...DEF}, entries:{} }; }
+function save(){ store.set(KEY, JSON.stringify(state)); }
+
+/* ---------- fechas ---------- */
+const MSD=86400000;
+function todayISO(){ return isoOf(new Date()); }
+function isoOf(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function parseISO(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function diffDays(a,b){ return Math.round((parseISO(b)-parseISO(a))/MSD); }
+function addDaysISO(s,n){ const d=parseISO(s); d.setDate(d.getDate()+n); return isoOf(d); }
+function fmtShort(s){ return parseISO(s).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}); }
+function fmtLong(s){ return parseISO(s).toLocaleDateString('es-ES',{day:'numeric',month:'long'}); }
+function mondayOf(s){ const d=parseISO(s); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return isoOf(d); }
+
+/* ---------- cálculo ---------- */
+function compute(){
+  const s=state.settings, today=todayISO();
+  const dates=Object.keys(state.entries).filter(d=>state.entries[d]).sort();
+  const totalKm=dates.reduce((a,d)=>a+(+state.entries[d]||0),0);
+  const currentOdo=(+s.initialKm||0)+totalKm;
+  const start=s.startDate||dates[0]||today;
+  let daysElapsed=diffDays(start,today)+1; if(daysElapsed<1)daysElapsed=1;
+  const avgPerDay=totalKm>0?totalKm/daysElapsed:0;
+  const avgPerWeek=avgPerDay*7;
+  const inWindow=currentOdo>=s.windowMin&&currentOdo<=s.windowMax;
+  const past=currentOdo>s.windowMax;
+  const proj=t=>{ const r=t-currentOdo; if(r<=0)return today; if(avgPerDay<=0)return null; return addDaysISO(today,Math.ceil(r/avgPerDay)); };
+  const date900=proj(s.windowMin), date1000=proj(s.windowMax);
+  const callDate=date900?addDaysISO(date900,-(+s.leadDays||0)):null;
+  const daysToCall=callDate?diffDays(today,callDate):null;
+  const wStart=mondayOf(today);
+  const weekKm=dates.filter(d=>d>=wStart&&d<=today).reduce((a,d)=>a+(+state.entries[d]),0);
+  return {s,today,dates,totalKm,currentOdo,daysElapsed,avgPerDay,avgPerWeek,inWindow,past,date900,date1000,callDate,daysToCall,wStart,weekKm};
+}
+
+/* ---------- gauge svg ---------- */
+function polar(cx,cy,r,f){ const a=Math.PI*(1-f); return [cx+r*Math.cos(a), cy-r*Math.sin(a)]; }
+function arc(cx,cy,r,f0,f1){ const [x0,y0]=polar(cx,cy,r,f0),[x1,y1]=polar(cx,cy,r,f1); return `M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`; }
+function gaugeSVG(c){
+  const W=300,H=150,cx=150,cy=140,r=118;
+  const max=c.s.windowMax; const f=Math.max(0,Math.min(1,c.currentOdo/max));
+  const bandStart=c.s.windowMin/max;
+  const [dx,dy]=polar(cx,cy,r,f);
+  return `<svg class="gauge" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet">
+    <path d="${arc(cx,cy,r,0,1)}" stroke="#23262E" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="${arc(cx,cy,r,bandStart,1)}" stroke="var(--amber)" stroke-width="12" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="${arc(cx,cy,r,0,Math.min(f,bandStart))}" stroke="var(--cyan)" stroke-width="12" fill="none" stroke-linecap="round"/>
+    ${f>bandStart?`<path d="${arc(cx,cy,r,bandStart,f)}" stroke="var(--amber)" stroke-width="12" fill="none" stroke-linecap="round"/>`:''}
+    <circle cx="${dx}" cy="${dy}" r="9" fill="#0B0C0F" stroke="${f>=bandStart?'var(--amber)':'var(--cyan)'}" stroke-width="4"/>
+    <text x="16" y="145" text-anchor="start">0</text>
+    <text x="${cx}" y="26" text-anchor="middle" fill="var(--amber)">${c.s.windowMin}</text>
+    <text x="284" y="145" text-anchor="end">${max}</text>
+  </svg>`;
+}
+
+/* ---------- odometer digits ---------- */
+function odoDigits(val,hotFrom){ const s=String(Math.max(0,Math.round(val))).padStart(5,'0');
+  return '<div class="odo">'+[...s].map((d,i)=>`<span class="d ${val>=hotFrom&&i>=s.length-Math.max(3,String(hotFrom).length)?'hot':''}">${d}</span>`).join('')+'<span class="u">KM</span></div>'; }
+
+/* ---------- render HOME ---------- */
+function renderHome(){
+  const c=compute();
+  const el=document.getElementById('app');
+  const provisional = c.dates.length<4;
+  const loggedToday = state.entries[c.today];
+  // call card state
+  let callCls='ok', callEyebrow='📞 Reserva de la revisión', callBig='', callSub='';
+  if(c.avgPerDay<=0){ callBig='Apunta unos días'; callSub='Con 3–4 días de datos ya te digo cuándo llamar al taller.'; }
+  else if(c.past){ callCls='now'; callEyebrow='📞 Llama ya'; callBig='Has pasado los '+c.s.windowMax+' km'; callSub='Reserva la revisión cuanto antes.'; }
+  else if(c.inWindow){ callCls='now'; callEyebrow='📞 Llama ya'; callBig='Estás en la ventana '+c.s.windowMin+'–'+c.s.windowMax; callSub='Ya toca revisión. Reserva sin esperar.'; }
+  else if(c.daysToCall!==null && c.daysToCall<=0){ callCls='now'; callEyebrow='📞 Llama ya'; callBig='Toca reservar'; callSub='A tu ritmo llegarás a '+c.s.windowMin+' km sobre el '+fmtLong(c.date900)+'. Reserva con ~'+c.s.leadDays+' días de margen.'; }
+  else { callCls='warn'; callEyebrow='📞 Llama para reservar'; callBig='Sobre el '+fmtLong(c.callDate); callSub='Llegarás a '+c.s.windowMin+' km ~'+fmtLong(c.date900)+'. Reserva con '+c.s.leadDays+' días de antelación.'; }
+
+  // week strip
+  let strip=''; const maxDay=Math.max(1,...[0,1,2,3,4,5,6].map(i=>+state.entries[addDaysISO(c.wStart,i)]||0));
+  for(let i=0;i<7;i++){ const d=addDaysISO(c.wStart,i); const km=+state.entries[d]||0;
+    const nm=['L','M','X','J','V','S','D'][i]; const isToday=d===c.today;
+    strip+=`<div class="day ${isToday?'today':''}"><div class="dot"><i style="height:${km?Math.max(12,km/maxDay*34):0}px"></i></div><div class="n">${nm}</div><div class="k">${km||''}</div></div>`; }
+
+  el.innerHTML = `
+  <div class="panel hero">
+    <div class="lbl">Odómetro · en rodaje</div>
+    ${odoDigits(c.currentOdo, c.s.windowMin)}
+    ${gaugeSVG(c)}
+    <div class="herometa">
+      <div class="c"><div class="lbl">Media / día</div><div class="v num">${c.avgPerDay?Math.round(c.avgPerDay):'—'} <small>km</small></div></div>
+      <div class="c"><div class="lbl">Media / sem</div><div class="v num">${c.avgPerWeek?Math.round(c.avgPerWeek):'—'} <small>km</small></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="lbl">Apuntar los km de hoy</div>
+    <div class="addrow">
+      <input id="kmInput" type="number" inputmode="decimal" min="0" placeholder="0" enterkeyhint="done">
+      <button class="btn go" id="addBtn">Apuntar</button>
+    </div>
+    ${loggedToday?`<div class="todaytag">Hoy llevas apuntados <b class="num">${+loggedToday} km</b> · se suman a lo que añadas.</div>`
+      :`<div class="miss">🔔 Aún no has apuntado los km de hoy.</div>`}
+  </div>
+
+  <div class="panel call ${callCls}">
+    <div class="eyebrow"><span class="lbl">${callEyebrow}</span>
+      ${c.daysToCall!==null&&c.daysToCall>0&&callCls==='warn'?`<span class="pill">faltan ${c.daysToCall} días</span>`:''}</div>
+    <div class="big">${callBig}</div>
+    <div class="sub">${callSub}</div>
+    ${provisional&&c.avgPerDay>0?'<span class="provisional">estimación provisional · mejora con más días</span>':''}
+  </div>
+
+  <div class="panel">
+    <div class="wk-top">
+      <div><div class="lbl">Esta semana</div><div class="v num">${c.weekKm} <small style="font-size:14px;color:var(--muted)">km</small></div></div>
+      <div class="r"><div class="lbl">Ritmo estimado</div><div class="v num">~${c.avgPerWeek?Math.round(c.avgPerWeek):'—'} <small style="font-size:13px;color:var(--muted)">km/sem</small></div></div>
+    </div>
+    <div class="week">${strip}</div>
+  </div>`;
+
+  const input=document.getElementById('kmInput'), btn=document.getElementById('addBtn');
+  const doAdd=()=>{ const v=parseFloat(input.value); if(!(v>0)){input.focus();return;}
+    state.entries[c.today]=(+state.entries[c.today]||0)+v; save(); toast('+'+v+' km apuntados'); renderHome(); };
+  btn.onclick=doAdd;
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter')doAdd(); });
+}
+
+/* ---------- chart (histórico) ---------- */
+function chartSVG(c){
+  const s=c.s; const W=320,H=170,pl=8,pr=8,pt=12,pb=22;
+  const start=s.startDate||c.dates[0]||c.today;
+  const endX=c.date1000||c.today;
+  const spanDays=Math.max(1,diffDays(start,endX));
+  const yMax=s.windowMax*1.05;
+  const X=iso=>pl+(diffDays(start,iso)/spanDays)*(W-pl-pr);
+  const Y=v=>pt+(1-v/yMax)*(H-pt-pb);
+  // serie real
+  let cum=+s.initialKm||0, pts=[[X(start),Y(cum)]];
+  for(let iso=start,g=0; iso<=c.today&&g<3000; iso=addDaysISO(iso,1),g++){ cum+=(+state.entries[iso]||0); pts.push([X(iso),Y(cum)]); }
+  const real=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  // proyección
+  let proj='';
+  if(c.date900&&c.avgPerDay>0){ const last=[X(c.today),Y(c.currentOdo)];
+    proj=`M ${last[0]} ${last[1]} L ${X(c.date900)} ${Y(s.windowMin)} L ${X(c.date1000)} ${Y(s.windowMax)}`; }
+  const bandTop=Y(s.windowMax),bandBot=Y(s.windowMin);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:180px">
+    <rect x="${pl}" y="${bandTop}" width="${W-pl-pr}" height="${bandBot-bandTop}" fill="var(--amber)" opacity=".1"/>
+    <line x1="${pl}" y1="${bandBot}" x2="${W-pr}" y2="${bandBot}" stroke="var(--amber)" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>
+    <line x1="${pl}" y1="${bandTop}" x2="${W-pr}" y2="${bandTop}" stroke="var(--amber)" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>
+    ${c.callDate?`<line x1="${X(c.callDate)}" y1="${pt}" x2="${X(c.callDate)}" y2="${H-pb}" stroke="var(--amber)" stroke-width="1.5"/>
+      <text x="${X(c.callDate)}" y="${pt+2}" text-anchor="middle" fill="var(--amber)" font-size="11">📞</text>`:''}
+    ${proj?`<path d="${proj}" stroke="var(--amber)" stroke-width="2" fill="none" stroke-dasharray="4 4" opacity=".8"/>`:''}
+    <path d="${real}" stroke="var(--cyan)" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+    <text x="${pl}" y="${H-6}" text-anchor="start">${fmtLong(start)}</text>
+    <text x="${W-pr}" y="${H-6}" text-anchor="end">${c.date1000?fmtLong(c.date1000):'hoy'}</text>
+    <text x="${W-pr}" y="${bandTop-4}" text-anchor="end" fill="var(--amber)">${s.windowMin}–${s.windowMax}</text>
+  </svg>`;
+}
+
+/* ---------- render HISTÓRICO ---------- */
+function renderHist(){
+  const c=compute(); const el=document.getElementById('app');
+  const rows=[...c.dates].reverse();
+  let running=c.currentOdo, list='';
+  for(const d of rows){ const km=+state.entries[d];
+    list+=`<div class="entry" data-d="${d}"><div class="date"><b>${fmtShort(d)}</b><div class="o num">odómetro ${Math.round(running)} km</div></div>
+      <div class="km num">+${km}</div><div class="edit">✎</div></div>`;
+    running-=km; }
+
+  el.innerHTML=`
+  <div class="panel">
+    <div class="lbl" style="margin-bottom:12px">Previsión</div>
+    <div class="sumgrid">
+      <div class="sumcell"><div class="lbl">Media diaria</div><div class="v num">${c.avgPerDay?Math.round(c.avgPerDay):'—'} km</div></div>
+      <div class="sumcell"><div class="lbl">Media semanal</div><div class="v num">${c.avgPerWeek?Math.round(c.avgPerWeek):'—'} km</div></div>
+      <div class="sumcell cy"><div class="lbl">Llegas a ${c.s.windowMin}</div><div class="v num">${c.date900?fmtLong(c.date900):'—'}</div></div>
+      <div class="sumcell cy"><div class="lbl">Llegas a ${c.s.windowMax}</div><div class="v num">${c.date1000?fmtLong(c.date1000):'—'}</div></div>
+      <div class="sumcell amb" style="grid-column:1/3"><div class="lbl">📞 Llama para reservar sobre el</div>
+        <div class="v num">${c.callDate?fmtLong(c.callDate):'—'}${c.daysToCall!==null?` · ${c.daysToCall>0?'faltan '+c.daysToCall+' días':'¡ya!'}`:''}</div></div>
+    </div>
+    <div class="chartwrap">${chartSVG(c)}</div>
+  </div>
+
+  <div class="panel">
+    <div class="lbl">Aviso diario</div>
+    <p class="sub" style="color:var(--muted);font-size:13.5px;margin:8px 0 0;line-height:1.5">En iPhone lo más fiable es un recordatorio de calendario. Descarga el aviso y ábrelo: se añade un recordatorio que se repite cada día.</p>
+    <div class="rem-time"><span class="lbl">Hora</span><input type="time" id="remTime" value="${c.s.remTime}"></div>
+    <div class="rem-actions">
+      <button class="btn amber" id="icsBtn">Descargar aviso diario (.ics)</button>
+      <button class="btn ghost" id="helpBtn">Cómo funciona</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="lbl" style="margin-bottom:6px">Histórico</div>
+    ${rows.length?list:'<div class="empty">Aún no hay datos.<br>Apunta los km de hoy desde Inicio.</div>'}
+    <div class="addpast">
+      <input type="date" id="pastDate" max="${c.today}" value="${c.today}">
+      <input type="number" id="pastKm" min="0" placeholder="km">
+      <button class="btn go" id="pastBtn" style="padding:0 16px">Añadir</button>
+    </div>
+  </div>`;
+
+  document.getElementById('remTime').onchange=e=>{ state.settings.remTime=e.target.value; save(); };
+  document.getElementById('icsBtn').onclick=()=>downloadICS(document.getElementById('remTime').value);
+  document.getElementById('helpBtn').onclick=openHelp;
+  document.getElementById('pastBtn').onclick=()=>{ const d=document.getElementById('pastDate').value; const v=parseFloat(document.getElementById('pastKm').value);
+    if(!d||!(v>0))return; state.entries[d]=(+state.entries[d]||0)+v; save(); toast('Añadido'); renderHist(); };
+  el.querySelectorAll('.entry').forEach(row=>row.onclick=()=>openEdit(row.dataset.d));
+}
+
+/* ---------- sheets ---------- */
+const scrim=document.getElementById('scrim'), sheet=document.getElementById('sheet'), sbody=document.getElementById('sheetbody');
+function openSheet(html){ sbody.innerHTML=html; scrim.classList.add('open'); sheet.classList.add('open'); }
+function closeSheet(){ scrim.classList.remove('open'); sheet.classList.remove('open'); }
+scrim.onclick=closeSheet;
+
+function openEdit(d){ const km=+state.entries[d]||0;
+  openSheet(`<h3>${fmtShort(d)}</h3><p class="hint">Edita o borra los km de este día.</p>
+    <div class="field"><label>Km de este día</label><input id="eKm" type="number" min="0" value="${km}"></div>
+    <button class="btn go" id="eSave">Guardar</button>
+    <button class="btn del" id="eDel">Borrar el día</button>`);
+  document.getElementById('eSave').onclick=()=>{ const v=parseFloat(document.getElementById('eKm').value);
+    if(v>0)state.entries[d]=v; else delete state.entries[d]; save(); closeSheet(); renderHist(); };
+  document.getElementById('eDel').onclick=()=>{ delete state.entries[d]; save(); closeSheet(); renderHist(); };
+}
+function openSettings(){ const s=state.settings;
+  openSheet(`<h3>Ajustes</h3><p class="hint">Valores de tu moto y del taller. Si acabas de empezar, deja el odómetro en los km actuales.</p>
+    <div class="field two"><div><label>Km actuales del odómetro</label><input id="sInit" type="number" min="0" value="${s.initialKm}"></div>
+      <div><label>Fecha de compra</label><input id="sStart" type="date" value="${s.startDate}"></div></div>
+    <div class="field two"><div><label>Revisión desde (km)</label><input id="sMin" type="number" value="${s.windowMin}"></div>
+      <div><label>hasta (km)</label><input id="sMax" type="number" value="${s.windowMax}"></div></div>
+    <div class="field"><label>Días de antelación para llamar</label><input id="sLead" type="number" value="${s.leadDays}"></div>
+    <button class="btn go" id="sSave">Guardar ajustes</button>`);
+  document.getElementById('sSave').onclick=()=>{ const g=id=>document.getElementById(id).value;
+    state.settings={...s, initialKm:+g('sInit')||0, startDate:g('sStart')||s.startDate,
+      windowMin:+g('sMin')||900, windowMax:+g('sMax')||1000, leadDays:+g('sLead')||30 };
+    save(); closeSheet(); render(); };
+}
+function openHelp(){ openSheet(`<h3>El aviso diario</h3>
+  <p class="hint">iOS no deja que una web te avise sola cuando está cerrada. La forma fiable y sin complicaciones:</p>
+  <ol class="help" style="padding-left:18px;margin:0">
+    <li>Pon la hora y pulsa <b>Descargar aviso diario</b>.</li>
+    <li>Ábrelo cuando el iPhone lo descargue: se añadirá a <b>Calendario</b> un evento que se repite <b>cada día</b> con alarma a esa hora.</li>
+    <li>Cada día a esa hora te saltará el aviso para apuntar los km.</li>
+  </ol>
+  <p class="hint" style="margin-top:14px">Alternativa: crea una alarma o un recordatorio diario nativo. Y para tenerla a mano, pulsa Compartir → <b>Añadir a pantalla de inicio</b>.</p>
+  <button class="btn go" id="hClose" style="margin-top:8px">Entendido</button>`);
+  document.getElementById('hClose').onclick=closeSheet;
+}
+document.getElementById('gear').onclick=openSettings;
+
+/* ---------- ICS ---------- */
+function downloadICS(time){ const [h,m]=(time||'21:00').split(':');
+  const d=new Date(); const stamp=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0');
+  const dt=stamp(d)+'T'+h.padStart(2,'0')+m.padStart(2,'0')+'00';
+  const utc=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rodaje//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'BEGIN:VEVENT','UID:rodaje-'+Date.now()+'@local','DTSTAMP:'+utc,'DTSTART:'+dt,'DURATION:PT10M',
+    'RRULE:FREQ=DAILY','SUMMARY:Apuntar km de la moto','DESCRIPTION:Añade los km de hoy en la app de rodaje.',
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Apuntar km de la moto','TRIGGER:PT0M','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const blob=new Blob([ics],{type:'text/calendar'}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='aviso-km-moto.ics'; document.body.appendChild(a); a.click();
+  a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); toast('Aviso descargado · ábrelo');
+}
+
+/* ---------- toast + nav ---------- */
+let tT; function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('show'),1800); }
+let screen='home';
+function render(){ screen==='home'?renderHome():renderHist(); }
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ screen=b.dataset.scr;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  window.scrollTo(0,0); render(); });
+
+/* ---------- init + SW ---------- */
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
